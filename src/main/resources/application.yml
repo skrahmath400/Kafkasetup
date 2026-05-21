@@ -1,0 +1,50 @@
+server:
+  port: 8089
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    admin:
+      properties:
+        # These must be indented exactly under properties
+        request.timeout.ms: 60000
+        retry.backoff.ms: 1000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: amazon-consumer-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.kafkaworking.project.dto"
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=testing
+    username: postgres
+    password: root
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: testing
+
+
+app:
+  kafka:
+    order-topic-name: "amazon-orders-topic"
+    order-placed-topic: "orders-placed"
+    order-paid-topic: "orders-paid"
+    order-failed-topic: "orders-failed"
+    order-approved-topic: "orders-approved"
+    order-completed-topic: "orders-completed"
+    order-notification-topic: "notification-topic"
+    order-partitions: 12
+    consumer-concurrency: 12
+  # Matching the number of partitions for max throughput
+
