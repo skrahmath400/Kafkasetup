@@ -1,7 +1,10 @@
 package com.kafkaworking.project.entity;
 
-import jakarta.persistence.Column;
+import java.math.BigDecimal;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -11,12 +14,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-
+@Table(schema = "testing", name = "test_order")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(schema = "testing", name = "test_order")
-public class ProdutOrder {
+public class ProductOrder {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -24,6 +26,7 @@ public class ProdutOrder {
     private Long userId;
     private Long productId;
     private Integer quantity;
-    private Double totalPrice;
-    private String status; // PENDING, APPROVED, COMPLETED, FAILED
+    private BigDecimal totalPrice;
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status;
 }

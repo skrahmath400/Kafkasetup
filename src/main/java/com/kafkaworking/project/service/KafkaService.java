@@ -1,29 +1,23 @@
 package com.kafkaworking.project.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import com.kafkaworking.project.dto.UserActivity;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class KafkaService {
 
-	@Value("${app.kafka.order-topic-name}")
-	private String orderTopic;
+    private final EventPublisher publisher;
 
-	// Notice the Types: Key is String, Value is our Object
-	@Autowired
-	private KafkaTemplate<String, UserActivity> kafkaTemplate;
+    @Value("${app.kafka.order-topic-name}")
+    private String activityTopic;
 
-	public void sendActivity(UserActivity activity) {
-		// Topic Name, Key (for Partitioning), and the Object
-		// Kafka handles the Hash(activity.getUserId()) % Partitions internally
-		kafkaTemplate.send(orderTopic, activity.getUserId(), activity);
-
-		System.out.println("Produced JSON event for User: " + activity.getUsername() + " to Partition Key: "
-				+ activity.getUserId());
-	}
-}
+    public void sendActivity(UserActivity activity) {
+        // The user id is the key, so one user's events stay in order on one partition
+        publisher.publish(activityTopic, activity.getUserId(), activity);
+    }
+}

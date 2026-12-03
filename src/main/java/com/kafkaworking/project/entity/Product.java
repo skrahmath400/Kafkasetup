@@ -1,5 +1,7 @@
 package com.kafkaworking.project.entity;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,6 +22,13 @@ public class Product {
     private Long id;
     private String name;
     private String description;
-    private Double price;
+    private BigDecimal price;
     private Integer stockCount;
+    // Empty when the product is not on sale
+    private BigDecimal salePrice;
+
+    /** What a customer pays today. */
+    public BigDecimal getSellingPrice() {
+        return salePrice != null ? salePrice : price;
+    }
 }

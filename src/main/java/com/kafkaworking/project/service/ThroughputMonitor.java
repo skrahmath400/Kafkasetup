@@ -1,24 +1,28 @@
 package com.kafkaworking.project.service;
 
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 public class ThroughputMonitor {
-    
-    private final AtomicInteger messageCount = new AtomicInteger(0);
+
+    private final AtomicInteger messageCount = new AtomicInteger();
 
     public void increment() {
         messageCount.incrementAndGet();
     }
 
-    @Scheduled(fixedRate = 5000) // Every 5 seconds
+    @Scheduled(fixedRate = 5000)
     public void logThroughput() {
         int count = messageCount.getAndSet(0);
-        // Each of the 3 services increments this, so we divide by 3 to get unique order throughput
-        System.out.println("--------------------------------------");
-        System.out.println("🚀 [MONITOR] REAL-TIME LOAD: " + (count / 5) + " messages/second processed across all services");
-        System.out.println("--------------------------------------");
+        if (count > 0) {
+            // Counts every processing step, so one order is counted several times
+            log.info("Throughput: {} processing steps/second", String.format("%.1f", count / 5.0));
+        }
     }
 }

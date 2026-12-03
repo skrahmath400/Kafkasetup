@@ -1,0 +1,38 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: backend
+              uri: ${BACKEND_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: backend
+                    fallbackUri: forward:/fallback
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      backend:
+        # Open when half of the last 10 calls fail (judged after at least 5)
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        # While open, answer at once; after 10 seconds let 3 trial calls through
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    instances:
+      backend:
+        # The default of 1 second is too short for a cold start
+        timeout-duration: 5s

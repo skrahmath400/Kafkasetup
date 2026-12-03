@@ -1,0 +1,5 @@
+*
+!deploy/nginx.conf
+!frontend/dist
+!target/*.jar
+!api-gateway/target/*.jar

@@ -1,5 +1,7 @@
 package com.kafkaworking.project.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,4 +22,9 @@ public class User {
     private Long id;
     private String username;
     private String email;
+    // BCrypt hash, never sent to clients. Empty for users created before login existed.
+    @JsonIgnore
+    private String passwordHash;
+    // A name from the role master
+    private String role;
 }

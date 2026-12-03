@@ -2,8 +2,13 @@ server:
   port: 8089
 
 spring:
+  task:
+    scheduling:
+      pool:
+        # So a slow outbox send does not delay payment expiry
+        size: 3
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
       properties:
         # These must be indented exactly under properties
@@ -11,19 +16,21 @@ spring:
         retry.backoff.ms: 1000
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
     consumer:
       group-id: amazon-consumer-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # A malformed message goes to the dead-letter topic instead of blocking the partition
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         spring.json.trusted.packages: "com.kafkaworking.project.dto"
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=testing
-    username: postgres
-    password: root
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres?currentSchema=testing}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:root}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -31,20 +38,34 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: testing
 
-
 app:
+  security:
+    # Signs login tokens: at least 32 characters. Set a private value outside local development.
+    jwt-secret: ${JWT_SECRET:local-dev-jwt-secret-change-me-0123456789}
+    token-lifetime: 2h
+    # The admin account created at startup if it does not exist
+    admin-email: ${ADMIN_EMAIL:admin@shop.local}
+    admin-password: ${ADMIN_PASSWORD:admin12345}
   kafka:
     order-topic-name: "amazon-orders-topic"
     order-placed-topic: "orders-placed"
     order-paid-topic: "orders-paid"
+    order-reserved-topic: "orders-reserved"
     order-failed-topic: "orders-failed"
-    order-approved-topic: "orders-approved"
-    order-completed-topic: "orders-completed"
+    order-awaiting-payment-topic: "orders-awaiting-payment"
     order-notification-topic: "notification-topic"
+    # Consumer concurrency matches the partition count for maximum throughput
     order-partitions: 12
     consumer-concurrency: 12
-  # Matching the number of partitions for max throughput
-
+  outbox:
+    delay-ms: 500
+  payment:
+    # Unpaid UPI requests expire after this long
+    expiry: ${PAYMENT_EXPIRY:5m}
+    expiry-check-ms: 10000
+    # Shared with the gateway to sign callbacks. Set a private value outside local development.
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:local-dev-secret}
+    # Enables the endpoint that imitates the customer paying. Turn off for a real gateway.
+    mock-enabled: ${PAYMENT_MOCK_ENABLED:true}
